@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results - HateSpeech AI</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <style>
+        .result-hero {
+            background: var(--gradient-1);
+            padding: 40px;
+            border-radius: 30px;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .confidence-meter {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+            position: relative;
+        }
+        
+        .metric-card {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+        }
+        
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .highlight-box {
+            background: linear-gradient(135deg, #667eea10 0%, #764ba210 100%);
+            border: 2px solid var(--primary);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+        }
+        
+        .word-cloud {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .word-cloud span {
+            padding: 8px 16px;
+            background: white;
+            border-radius: 50px;
+            box-shadow: var(--shadow-sm);
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        .share-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .share-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .share-btn:hover {
+            transform: translateY(-5px);
+        }
+        
+        .share-btn.twitter { background: #1DA1F2; }
+        .share-btn.facebook { background: #4267B2; }
+        .share-btn.linkedin { background: #0077b5; }
+        .share-btn.whatsapp { background: #25D366; }
+    </style>
+</head>
+<body>
+    <!-- Global Loader -->
+    <div id="globalLoader" class="loader">
+        <div class="loader-spinner"></div>
+        <div class="loader-text">Processing Results...</div>
+    </div>
+    
+    <!-- Navigation -->
+    <nav style="background: white; box-shadow: var(--shadow-sm); padding: 20px;">
+        <div style="max-width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-shield-alt" style="font-size: 32px; color: var(--primary);"></i>
+                <span style="font-size: 24px; font-weight: 800; background: var(--gradient-1); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">HateSpeech AI</span>
+            </div>
+            
+            <div>
+                <button class="btn btn-secondary" onclick="window.location.href='/'">
+                    <i class="fas fa-arrow-left"></i> New Analysis
+                </button>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <div style="max-width: 1200px; margin: 40px auto; padding: 0 20px;">
+        
+        <!-- Hero Section -->
+        <div class="result-hero animate__animated animate__fadeInDown">
+            <div style="display: grid; grid-template-columns: auto 1fr; gap: 40px; align-items: center;">
+                {% set show_conf = (not results.options) or results.options.show_confidence %}
+                <!-- Confidence Gauge -->
+                {% if show_conf %}
+                <div class="confidence-meter">
+                    <canvas id="confidenceGauge" width="200" height="200" data-confidence="{{ results.overall_confidence }}"></canvas>
+                </div>
+                {% endif %}
+                
+                <!-- Results Summary -->
+                <div>
+                    <h1 style="font-size: 2.5rem; margin-bottom: 20px;">Analysis Complete</h1>
+                    
+                    <div style="display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 20px;">
+                        <div style="background: rgba(255,255,255,0.2); padding: 15px 25px; border-radius: 50px;">
+                            <i class="fas fa-tag"></i> Classification: 
+                            <strong>{{ results.overall_class }}</strong>
+                        </div>
+                        
+                        {% if show_conf %}
+                        <div style="background: rgba(255,255,255,0.2); padding: 15px 25px; border-radius: 50px;">
+                            <i class="fas fa-chart-line"></i> Confidence: 
+                            <strong>{{ "%.1f"|format(results.overall_confidence * 100) }}%</strong>
+                        </div>
+                        {% endif %}
+                        
+                        <div style="background: rgba(255,255,255,0.2); padding: 15px 25px; border-radius: 50px;">
+                            <i class="fas fa-exclamation-triangle"></i> Severity: 
+                            <strong>{{ results.severity }}</strong>
+                        </div>
+                    </div>
+                    
+                    {% if show_conf %}
+                    <!-- Progress Bar -->
+                    <div class="progress-container">
+                        <div class="progress-bar" style="width: {{ results.overall_confidence * 100 }}%"></div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Key Metrics -->
+        <div class="stats-grid">
+            {% if show_conf %}
+            <div class="stat-card">
+                <div class="stat-icon">🎯</div>
+                <div class="stat-value">{{ "%.1f"|format(results.overall_confidence * 100) }}%</div>
+                <div class="stat-label">Confidence</div>
+            </div>
+            {% endif %}
+            
+            <div class="stat-card">
+                <div class="stat-icon">📊</div>
+                <div class="stat-value">{{ results.sentence_results|length }}</div>
+                <div class="stat-label">Sentences</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">
+                    {% set hate_count = results.sentence_results|selectattr('class', 'equalto', 'Hate')|list|length %}
+                    {{ hate_count }}
+                </div>
+                <div class="stat-value">{{ hate_count }}</div>
+                <div class="stat-label">Hate Detected</div>
+            </div>
+            
+            <div class="stat-card">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-value">{{ results.severity }}</div>
+                <div class="stat-label">Severity Level</div>
+            </div>
+        </div>
+        
+        <!-- Emoji Warning (if any) -->
+        {% if results.hate_emojis_detected %}
+        <div class="highlight-box" style="border-color: var(--danger);">
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <div style="font-size: 48px;">⚠️</div>
+                <div>
+                    <h3 style="color: var(--danger); margin-bottom: 10px;">Hate-related Emojis Detected</h3>
+                    <p>The following emojis were found and processed: 
+                        {% for emoji in results.hate_emojis_detected %}
+                            <span style="font-size: 24px; margin: 0 5px;">{{ emoji }}</span>
+                        {% endfor %}
+                    </p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Cleaned Text Section -->
+        <div class="card" style="margin: 40px 0;">
+            <h2 style="margin-bottom: 20px; display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-broom" style="color: var(--primary);"></i>
+                Sanitized Text ({{ (results.options.severity_mode if results.options else 'medium')|capitalize }} Mode)
+            </h2>
+            
+            <div class="highlight-box" style="border-color: var(--secondary);">
+                <p style="font-size: 1.2rem; line-height: 1.8;">{{ results.cleaned_text }}</p>
+            </div>
+            
+            <!-- Comparison Slider -->
+            <div style="margin-top: 30px;">
+                <h3 style="margin-bottom: 15px;">Before vs After</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div style="background: #fee2e2; padding: 20px; border-radius: 10px;">
+                        <h4 style="color: var(--danger); margin-bottom: 10px;">Original</h4>
+                        <p>{{ results.original_text[:200] }}{% if results.original_text|length > 200 %}...{% endif %}</p>
+                    </div>
+                    <div style="background: #dcfce7; padding: 20px; border-radius: 10px;">
+                        <h4 style="color: var(--secondary); margin-bottom: 10px;">Sanitized</h4>
+                        <p>{{ results.cleaned_text[:200] }}{% if results.cleaned_text|length > 200 %}...{% endif %}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Visualizations -->
+        {% if results.pie_chart and results.bar_chart %}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin: 40px 0;">
+            <!-- Pie Chart -->
+            <div class="chart-container">
+                <div class="chart-title" style="justify-content: space-between;">
+                    <span><i class="fas fa-chart-pie"></i> Class Distribution</span>
+                    <a href="/download/{{ results.pie_chart.split('/')[-1] }}" style="font-size: 0.9rem; color: var(--primary); text-decoration: none;"><i class="fas fa-download"></i> PNG</a>
+                </div>
+                <img src="/{{ results.pie_chart }}" alt="Class Distribution" style="width: 100%; border-radius: 10px;">
+            </div>
+            
+            <!-- Bar Chart -->
+            <div class="chart-container">
+                <div class="chart-title" style="justify-content: space-between;">
+                    <span><i class="fas fa-chart-bar"></i> Confidence Scores by Sentence</span>
+                    <a href="/download/{{ results.bar_chart.split('/')[-1] }}" style="font-size: 0.9rem; color: var(--primary); text-decoration: none;"><i class="fas fa-download"></i> PNG</a>
+                </div>
+                <img src="/{{ results.bar_chart }}" alt="Confidence Scores" style="width: 100%; border-radius: 10px;">
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Word Cloud (Generated from text) -->
+        <div class="card" style="margin: 40px 0;">
+            <h3 style="margin-bottom: 20px;">Key Terms Detected</h3>
+            <div class="word-cloud">
+                {% set words = results.original_text.split()[:20] %}
+                {% for word in words %}
+                <span style="font-size: {{ [14, 16, 18, 20, 24]|random }}px; animation-delay: {{ loop.index * 0.1 }}s;">
+                    {{ word|lower }}
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Sentence-wise Analysis -->
+        {% if results.sentence_results %}
+        <div class="card" style="margin: 40px 0;">
+            <h2 style="margin-bottom: 30px; display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-list"></i>
+                Detailed Sentence Analysis
+            </h2>
+            
+            <!-- Summary Stats -->
+            <div style="display: flex; gap: 20px; margin-bottom: 30px; flex-wrap: wrap;">
+                <div class="badge badge-hate">
+                    Hate: {{ results.sentence_results|selectattr('class', 'equalto', 'Hate')|list|length }}
+                </div>
+                <div class="badge badge-offensive">
+                    Offensive: {{ results.sentence_results|selectattr('class', 'equalto', 'Offensive')|list|length }}
+                </div>
+                <div class="badge badge-neutral">
+                    Neutral: {{ results.sentence_results|selectattr('class', 'equalto', 'Neutral')|list|length }}
+                </div>
+            </div>
+            
+            <!-- Sentence Cards -->
+            {% for sentence in results.sentence_results %}
+            <div class="sentence-card {{ sentence.class.lower() }}">
+                <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 10px;">
+                    <span class="badge badge-{{ sentence.class.lower() }}">
+                        {{ sentence.class }}
+                    </span>
+                    {% if show_conf %}
+                    <span style="font-weight: 600; color: var(--primary);">
+                        {{ "%.1f"|format(sentence.confidence * 100) }}% confident
+                    </span>
+                    {% endif %}
+                </div>
+                
+                <p style="font-size: 1.1rem; line-height: 1.6;">{{ sentence.text }}</p>
+                
+                <!-- Probability Distribution -->
+                {% if show_conf %}
+                <div style="margin-top: 15px;">
+                    <div style="display: flex; gap: 20px; font-size: 0.9rem;">
+                        {% for class, prob in sentence.probabilities.items() %}
+                        <div style="flex: 1;">
+                            <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+                                <span>{{ class }}</span>
+                                <span>{{ "%.1f"|format(prob * 100) }}%</span>
+                            </div>
+                            <div style="height: 5px; background: #e5e7eb; border-radius: 5px;">
+                                <div style="width: {{ prob * 100 }}%; height: 100%; background: {% if class == 'Hate' %}#ef4444{% elif class == 'Offensive' %}#f59e0b{% else %}#10b981{% endif %}; border-radius: 5px;"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 20px; margin: 50px 0; flex-wrap: wrap;">
+            <button class="btn btn-primary" onclick="window.location.href='/'">
+                <i class="fas fa-redo"></i> Analyze Another Text
+            </button>
+            
+            <button class="btn btn-secondary" onclick="downloadResults()">
+                <i class="fas fa-download"></i> Export JSON
+            </button>
+
+            <button class="btn btn-secondary" onclick="exportReport('csv')">
+                <i class="fas fa-file-csv"></i> Export CSV
+            </button>
+
+            <button class="btn btn-secondary" onclick="exportReport('txt')">
+                <i class="fas fa-file-alt"></i> Export TXT
+            </button>
+            
+            <button class="btn btn-secondary" onclick="copyResults()">
+                <i class="fas fa-copy"></i> Copy to Clipboard
+            </button>
+            
+            <button class="btn btn-secondary" onclick="window.print()">
+                <i class="fas fa-print"></i> Print Results
+            </button>
+        </div>
+        
+        <!-- Share Section -->
+        <div style="text-align: center; margin: 40px 0;">
+            <h3 style="margin-bottom: 20px;">Share Results</h3>
+            <div class="share-buttons">
+                <a href="#" class="share-btn twitter" onclick="shareOnTwitter()">
+                    <i class="fab fa-twitter"></i>
+                </a>
+                <a href="#" class="share-btn facebook" onclick="shareOnFacebook()">
+                    <i class="fab fa-facebook-f"></i>
+                </a>
+                <a href="#" class="share-btn linkedin" onclick="shareOnLinkedIn()">
+                    <i class="fab fa-linkedin-in"></i>
+                </a>
+                <a href="#" class="share-btn whatsapp" onclick="shareOnWhatsApp()">
+                    <i class="fab fa-whatsapp"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Footer -->
+    <footer style="background: var(--dark); color: white; padding: 40px 20px; margin-top: 60px;">
+        <div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+            <p>Powered by Bi-LSTM Deep Learning Model | Analysis completed in real-time</p>
+            <p style="opacity: 0.7; margin-top: 10px;">© 2026 HateSpeech AI. All rights reserved.</p>
+        </div>
+    </footer>
+    
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    
+    <script>
+        const ANALYSIS_RESULTS = {{ results|tojson }};
+
+        // Download results as JSON
+        function downloadResults() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(ANALYSIS_RESULTS, null, 2));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "hatespeech_analysis.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        // Export results via backend /export/<format>
+        async function exportReport(format) {
+            const res = await fetch(`/export/${format}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ results: ANALYSIS_RESULTS })
+            });
+            if (!res.ok) return;
+            const blob = await res.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `analysis.${format}`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+        
+        // Copy results to clipboard
+        function copyResults() {
+            const conf = ((ANALYSIS_RESULTS.overall_confidence || 0) * 100).toFixed(1);
+            const text = [
+                `Classification: ${ANALYSIS_RESULTS.overall_class || 'N/A'}`,
+                `Confidence: ${conf}%`,
+                `Severity: ${ANALYSIS_RESULTS.severity || 'N/A'}`,
+                '',
+                'Cleaned Text:',
+                ANALYSIS_RESULTS.cleaned_text || '',
+                '',
+                `Analysis Date: ${new Date().toLocaleString()}`
+            ].join('\n');
+            
+            navigator.clipboard.writeText(text).then(() => {
+                if (window.ui) {
+                    window.ui.showToast('Results copied to clipboard!', 'success');
+                }
+            });
+        }
+        
+        // Share functions
+        function shareOnTwitter() {
+            const conf = ((ANALYSIS_RESULTS.overall_confidence || 0) * 100).toFixed(1);
+            const text = `Check out my hate speech analysis results: ${ANALYSIS_RESULTS.overall_class} with ${conf}% confidence`;
+            const url = window.location.href;
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`);
+        }
+        
+        function shareOnFacebook() {
+            const url = window.location.href;
+            window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`);
+        }
+        
+        function shareOnLinkedIn() {
+            const url = window.location.href;
+            window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`);
+        }
+        
+        function shareOnWhatsApp() {
+            const conf = ((ANALYSIS_RESULTS.overall_confidence || 0) * 100).toFixed(1);
+            const text = `Hate Speech Analysis Results: ${ANALYSIS_RESULTS.overall_class} (${conf}% confidence)`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(text)}`);
+        }
+        
+        // Initialize charts
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.ui) {
+                window.ui.createConfidenceGauge();
+            }
+        });
+    </script>
+</body>
+</html>

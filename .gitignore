@@ -1,0 +1,91 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+pythonenv*
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Project specific
+models/
+checkpoints/
+HateSpeech_Project/
+*.h5
+*.pkl
+*.joblib
+*.pt
+*.pth
+
+# Data
+data/raw/*.csv
+!data/raw/README.md
+data/processed/*
+!data/processed/.gitkeep
+data/external/*
+
+# Logs
+logs/
+*.log
+
+# Uploads
+uploads/
+!uploads/.gitkeep
+
+# Static
+static/plots/*
+!static/plots/.gitkeep
+static/cache/*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Docker
+*.pid
+docker-compose.override.yml
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+.tox/
+*.cover
+.hypothesis/
+
+# Distribution
+dist/
+build/
+*.egg-info/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+*.ipynb
+
+# System
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Secret files
+*.key
+*.pem
+*.crt
